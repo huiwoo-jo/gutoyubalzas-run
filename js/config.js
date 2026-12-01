@@ -38,7 +38,9 @@ export const CHAR_FOOT = 410;
 export const SLIDE_FOOT = 226;           // 슬라이딩 그림(멤버_slide, 442×282)에서 발 끝 y            // 원본 캔버스에서 발 끝 y
 export const RUN_FRAMES = 3;             // 달리기 프레임 수 (멤버_run1~3)
 export const RUN_FPS = 9;                // 시작 속도일 때 달리기 애니메이션 속도 (빨라지면 같이 빨라짐)
-export const LEADER_X = 560, GAP = 95;   // 선두 위치, 멤버 간격
+export const LEADER_X = 560, GAP = 95;   // 선두 위치, 기본 멤버 간격
+// 교체 의상: 앞뒤 두 멤버마다 달리기, 슬라이딩 그림이 안 겹치는 간격 (assets.js crewOffsets, 기본 그림은 GAP)
+export const MAX_CREW_LENGTH = 505;      // 선두에서 5번째까지 최대 거리 (넘으면 비율대로 줄임, 화면 안에 남게)
 export const INVINCIBLE_MS = 1200;       // 부딪힌 뒤 무적 시간
 export const FALL_STAGGER_MS = 110;      // 게임 오버 때 멤버가 차례로 쓰러지는 간격
 export const FALL_MS = 220;              // 한 명이 쓰러지는 데 걸리는 시간

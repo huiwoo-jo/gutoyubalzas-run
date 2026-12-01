@@ -8,6 +8,7 @@ import {
   OBSTACLES, OBSTACLE_MIX, BULLET_SPEED, BULLET_WARN_S, PX_PER_M, TEMPO, LEADER_X, GAP, INVINCIBLE_MS, SCORE_PER_PX, DODGE_SCORE, NOTE_SCORE, NEAR_MISS_PX, NEAR_MISS_SCORE, MEMBERS,
 } from './config.js';
 import { addRanking } from './storage.js';
+import { crewOffsets } from './assets.js';
 import { playSfx, stopSfx } from './sfx.js';
 
 // scene: loading | error | title | intro(천진우 걸어 나옴) | play | fall | gameover
@@ -161,10 +162,10 @@ export function obstacleRect(o) {
   return { x, y: GROUND_Y - o.bottom - o.h, w: o.w, h: o.h };   // bullet
 }
 
-// 뒤 멤버: GAP*i 전의 선두 상태 재생
+// 뒤 멤버: crewOffsets[i] 전의 선두 상태 재생
 export function pose(i) {
   if (i === 0) return { y: state.leader.y, sliding: state.leader.sliding };
-  const at = state.dist - i * GAP;
+  const at = state.dist - crewOffsets[i];
   const { history } = state;
   for (let k = history.length - 1; k >= 0; k--) {
     if (history[k][0] <= at) return { y: history[k][1], sliding: history[k][2] };
@@ -381,7 +382,7 @@ export function update(dt) {
   leader.y = Math.min(GROUND_Y, leader.y + leader.vy * dt);
   if (leader.y >= GROUND_Y) leader.vy = 0;
   state.history.push([state.dist, leader.y, leader.sliding]);
-  while (state.history.length && state.history[0][0] < state.dist - GAP * 5) state.history.shift();
+  while (state.history.length && state.history[0][0] < state.dist - crewOffsets.at(-1) - GAP) state.history.shift();
 
   // 구간 진행
   const local = phaseDist();
@@ -408,7 +409,7 @@ export function update(dt) {
     spawnFeverNotes();
     if (local >= FEVER_LENGTH) endFever();
   }
-  state.crew.forEach((c, i) => { c.x = Math.min(LEADER_X - i * GAP, c.x + 500 * dt); });
+  state.crew.forEach((c, i) => { c.x = Math.min(LEADER_X - crewOffsets[i], c.x + 500 * dt); });
 
   // 충돌은 선두만 판정 (뒤 멤버는 같은 지점에서 똑같이 피함)
   const box = leaderBox();
