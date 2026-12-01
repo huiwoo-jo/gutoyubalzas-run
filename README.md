@@ -33,6 +33,9 @@ https://app.notion.com/p/RUN-41a3a2d82524803fa2f6f597ce87f2b2?source=copy_link
 | `js/sfx.js` | 효과음, 타이틀 브금 |
 | `js/joincard.js` | 멤버 합류 카드 (악기 든 멤버, 왼쪽에서 슬라이드, 게임 화면 크기에 맞춰 축소) |
 | `js/ads.js` | 빈 벽 광고판 (Mortals Log의 앞으로 있을 공연 · 구매 가능한 앨범) |
+| `js/content.js` | DB에서 관리하는 홈 화면 공지, 교체 이미지 |
+| `supabase/run_content.sql` | 공지, 교체 이미지 테이블 |
+| `supabase/events/` | 이벤트별 등록 SQL (`christmas.sql`), 업로드할 이미지는 git에서 뺀 `supabase/upload/` |
 | `js/main.js` | 시작점 (로딩, 게임 루프) |
 | `assets/characters/멤버/` | 멤버별 달리기(`멤버_run1~3`), 점프(`멤버_jump`), 슬라이딩(`멤버_slide`), 게임 오버(`멤버_gameover`), 악기 든 모습(`멤버_악기`, 합류 카드) |
 | `assets/backgrounds/` | 배경 패널(`bg_far1~11`) · 바닥(`bg_ground`) |
@@ -41,6 +44,46 @@ https://app.notion.com/p/RUN-41a3a2d82524803fa2f6f597ce87f2b2?source=copy_link
 | `assets/obstacles/` | 장애물 이미지 (`rainbow_uwek`: 천장 무지개 우웩이, `burning_trash`: 바닥 타는 쓰레기, `mold_meat`: 바닥 곰팡이 고기, `bullet`: 날아오는 총알) |
 | `assets/sounds/` | 타이틀 브금(`title_bgm`: '아이스크림' 8bit 편곡 버전), 플레이 브금(`game_bgm`: '이번 방학엔 공부 좀 해라' 8bit 편곡 버전) 효과음(`intro_crew`: 5인 달리기 등장, `gamestart`: 출발, `jump`, `slide`, `eat`, `eat_uwek`: 우웩이(하트) 먹기, `hit`, `bullet_warn`: 총알 발사 예고, `bullet_fire`: 총알 발사, `join_멤버`, `gameover`) |
 | `assets/uwek/` | 우웩이 (`uwek_멤버`: 진행 바 아이콘, `uwek_jinwoo`: 하트) |
+
+## 공지, 이미지 바꾸기
+
+코드 수정, 배포 없이 Supabase 대시보드에서 바꿉니다. 처음 한 번 `supabase/run_content.sql`을 SQL Editor에서 실행합니다.
+바꾼 내용은 게임을 새로 열면 반영됩니다.
+
+- `is_published`를 켜야 보입니다.
+- `starts_at`, `ends_at`은 비우면 제한이 없고, 한국 시간은 `2026-12-24 00:00:00+09`처럼 `+09`를 붙여 입력합니다.
+
+### 공지 (`run_notices`)
+
+한 줄이 카드 하나입니다. `title`(필수), `lead`(굵은 첫 문장), `items`(목록), `due`(기간 안내 문구), `sort`(작은 수가 먼저)를 입력합니다.
+`due`는 글자일 뿐이라, 자동으로 내리려면 `ends_at`도 입력합니다. 보일 공지가 없으면 창을 띄우지 않습니다.
+
+```sql
+insert into run_notices (title, lead, items, due, ends_at, is_published)
+values ('🎄 크리스마스 이벤트', '산타 옷을 입었어요', array['첫 번째 안내', '두 번째 안내'],
+        '기간: ~12월 25일', '2026-12-25 23:59:59+09', true);
+```
+
+### 이미지 (`run_assets`)
+
+1. Storage `images` 버킷의 `run/` 폴더에 PNG를 올립니다. 그림을 고칠 때는 덮어쓰지 말고 새 파일 이름으로 올립니다 (브라우저, CDN 캐시).
+2. `name`에 바꿀 이미지 이름, `path`에 버킷 안 경로(`run/xmas/jinwoo_run1.png`)를 입력합니다.
+
+기간이 끝나면 저장소의 기본 이미지로 돌아갑니다. 같은 `name`이 겹치면 `starts_at`이 가장 늦은 것을 씁니다.
+불러오지 못한 이미지는 기본 이미지로 대신합니다.
+**캐릭터, 장애물, 시작 화면 그림은 원본과 같은 픽셀 크기, 같은 위치로 그려야 합니다** (발 위치, 충돌 범위, START 버튼 영역은 `js/config.js`에 고정).
+
+| 이미지 | `name` |
+|---|---|
+| 캐릭터 (`멤버`: `jinwoo`, `gito`, `beobyoung`, `donghun`, `jangdan`) | `멤버_run1`~`멤버_run3`, `멤버_jump`, `멤버_slide`, `멤버_gameover` |
+| 합류 카드의 악기 든 모습 | `play_멤버` |
+| 시작 화면 악기 | `jinwoo_mike`, `gito_guitar`, `beobyoung_guitar`, `donghun_guitar`, `jangdan_drum` |
+| 시작 화면 | `background`, `lamp`, `title`, `button` |
+| 배경, 바닥 | `bg_far1`~`bg_far11`, `bg_ground` |
+| 장애물 | `rainbow_uwek`, `burning_trash`, `mold_meat`, `bullet`, `bullet_warning` |
+| 우웩이, 음표 | `uwek_멤버`, `uwek_default`, `note` |
+
+버튼 아이콘, 파비콘, 효과음, 음악은 DB로 바꾸지 않습니다.
 
 ## 조작
 
