@@ -4,7 +4,7 @@ import {
   MAX_HEARTS, HEART_IMG, CHAR_SCALE, CHAR_FOOT, RUN_FRAMES, RUN_FPS, PX_PER_M, RANK_SHOW, MEMBERS,
   IS_TOUCH, LEADER_X, SLIDE_FOOT, FALL_STAGGER_MS, FALL_MS, INTRO_FADE_MS, INTRO_WALK_MS, STAGE_FLOOR, BULLET_WARNING,
 } from './config.js';
-import { IMG } from './assets.js';
+import { IMG, snow } from './assets.js';
 import { state, speedNow, multiplier, pose, phaseDist, mapDist, midFevers, obstacleRect } from './game.js';
 import { loadRanking, loadMyBest } from './storage.js';
 import { nameFormOpen } from './input.js';
@@ -395,14 +395,30 @@ function drawGameOver() {
   drawText(IS_TOUCH ? '화면을 눌러 다시 하기' : 'Space / 탭 다시 하기', H - 50, 24);   // 맨 아래는 팬메이드 안내
 }
 
+// 픽셀 눈: 상태 없이 시각으로 위치 계산. 가까운 눈(큰 점)이 더 빨리 떨어짐
+const SNOW_COUNT = 90;
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');   // 움직임 줄이기 설정이면 끔
+function drawSnow() {
+  if (!snow || reduceMotion.matches) return;
+  const s = performance.now() / 1000;
+  ctx.fillStyle = 'rgba(255, 255, 255, .8)';
+  for (let i = 0; i < SNOW_COUNT; i++) {
+    const size = i % 9 === 0 ? 8 : i % 3 === 0 ? 6 : 4;
+    const x = (i * 197.3 + Math.sin(s * 1.3 + i) * 18 + W) % W;   // 좌우로 살랑
+    const y = (i * 89.7 + s * (20 + size * 9)) % H;
+    ctx.fillRect(Math.round(x / 2) * 2, Math.round(y / 2) * 2, size, size);   // 2px 격자 (도트 느낌)
+  }
+}
+
 export function render() {
   ctx.imageSmoothingEnabled = false;
   ctx.clearRect(0, 0, W, H);
   if (state.scene === 'loading') return drawText('불러오는 중...', H / 2);
   if (state.scene === 'error') return drawText(state.errorMsg, H / 2, 28);
-  if (state.scene === 'title') return drawTitle();
-  if (state.scene === 'intro') return drawIntro(performance.now());
+  if (state.scene === 'title') { drawTitle(); return drawSnow(); }
+  if (state.scene === 'intro') { drawIntro(performance.now()); return drawSnow(); }
   drawWorld();
+  drawSnow();   // 진행 바, 점수, 안내 글자 아래
   drawProgress();
   drawHud();
   if (state.scene === 'gameover') drawGameOver();

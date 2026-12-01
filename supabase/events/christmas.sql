@@ -57,4 +57,8 @@ insert into public.run_assets (name, path, ends_at, is_published)
 select 'play_' || m, 'run/christmas/' || m || '_run1.png', '2026-12-25 23:59:59+09', true
 from unnest(array['jinwoo', 'gito', 'beobyoung', 'donghun', 'jangdan']) as m;
 
+-- 눈 효과: 이미지가 아니라 켜기 표시 (path는 파일 없음, 아래 delete에 같이 걸리게 같은 폴더 이름)
+insert into public.run_assets (name, path, ends_at, is_published)
+values ('fx_snow', 'run/christmas/fx_snow', '2026-12-25 23:59:59+09', true);
+
 commit;
