@@ -5,6 +5,7 @@ import { fetchAssetOverrides } from './content.js';
 
 export const IMG = {};
 export let crewOffsets = MEMBERS.map((_, i) => i * GAP);   // 선두에서 i번째 멤버까지 거리 (불러온 의상 폭에 맞춤)
+export let snow = false;     // 눈 효과: DB run_assets에 fx_snow가 있으면 (이미지 아님, 기간, 공개 설정 같이 적용)
 
 const OVERRIDE_TIMEOUT_MS = 8000;   // 교체 이미지가 이보다 늦으면 기본 이미지
 
@@ -59,6 +60,7 @@ function fitCrewOffsets() {
 // DB 교체 이미지(run_assets.name = IMG 키)가 있으면 그것부터, 실패하면 저장소 기본 이미지
 export async function loadAssets() {
   const overrides = await fetchAssetOverrides();
+  snow = 'fx_snow' in overrides;
   await Promise.all(assetList.map(([n, dir, key = n, ext = 'png']) => new Promise((ok, fail) => {
     const fallback = `assets/${dir}/${n}.${ext}`;
     let src = overrides[key] || fallback;
