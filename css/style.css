@@ -149,8 +149,8 @@ dialog .event b { color: #f9c; }
 dialog .event .due { margin: 6px 0 0; font-size: .85em; color: #aaa; }
 @media (min-width: 900px) and (min-height: 521px) {
   #eventDialog { max-width: min(860px, 92vw); }
-  #eventDialog .event { display: inline-block; vertical-align: top; box-sizing: border-box; width: calc(50% - 6px); margin-right: 8px; }
-  #eventDialog .event:last-of-type { margin-right: 0; }
+  #eventDialog .event:not([hidden]) { display: inline-block; vertical-align: top; box-sizing: border-box; width: calc(50% - 6px); margin-right: 8px; }
+  #eventDialog .event:nth-of-type(even) { margin-right: 0; }
   #eventDialog .event:only-of-type { width: 100%; }   /* 하나만 남으면 가득 */
 }
 

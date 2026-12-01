@@ -11,3 +11,6 @@ __pycache__/
 .env.example
 .env.local
 js/env.js
+
+# Storage에 올릴 이벤트 이미지 (저장소에 두지 않음)
+supabase/upload/

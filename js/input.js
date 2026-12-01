@@ -5,6 +5,7 @@ import { playBgm, fadeOutBgm, pauseBgm, resumeBgm, setBgmRate, shownSongs, songU
 import { playTitleBgm, stopTitleBgm, pauseTitleBgm, playGameBgm, stopGameBgm, pauseGameBgm, fadeOutGameBgm, setGameBgmRate, stopSfx } from './sfx.js';
 import { songButtonPos } from './render.js';
 import { ticketConcerts, resetAds } from './ads.js';
+import { fetchNotices } from './content.js';
 import { showJoinCard, hideJoinCard, drawFit } from './joincard.js';
 import { W, H, RANK_SHOW, RANK_STORE, START_BTN, IS_TOUCH, RESUME_COUNT_MS } from './config.js';
 
@@ -25,14 +26,32 @@ export function showTitle() {
   if (!document.body.hasAttribute('data-guide')) showEvents();   // 터치 기기는 회전 안내를 닫은 뒤 (안내 누름 쪽에서)
 }
 
-// 첫 화면 공지 알림: 접속할 때 한 번, 기간 지난 공지는 뺌 (남은 게 없으면 안 띄움)
+// 첫 화면 공지 알림: 접속할 때 한 번 (보일 공지가 없으면 안 띄움)
+const notices = fetchNotices();
 let eventsShown = false;
-function showEvents() {
+async function showEvents() {
   if (eventsShown) return;
   eventsShown = true;
+  const list = await notices;
+  if (!list.length || state.scene !== 'title' || openDialog()) return;   // 받는 사이 게임 시작, 다른 창
   const d = document.getElementById('eventDialog');
-  d.querySelectorAll('.event[data-until]').forEach(e => { if (Date.now() > Date.parse(e.dataset.until)) e.remove(); });
-  if (d.querySelector('.event')) showDialog('eventDialog');
+  d.querySelector('form').before(...list.map(noticeCard));
+  showDialog('eventDialog');
+}
+
+// DB 글자는 textContent로만 (HTML로 해석하지 않음)
+function noticeCard({ title, lead, items, due }) {
+  const el = (tag, text, className = '') => Object.assign(document.createElement(tag), { textContent: text, className });
+  const card = el('section', '', 'event page');
+  card.append(el('h3', title));
+  if (lead) card.append(el('p', lead, 'lead'));
+  if (items?.length) {
+    const ul = el('ul', '');
+    ul.append(...items.map(t => el('li', t)));
+    card.append(ul);
+  }
+  if (due) card.append(el('p', due, 'due'));
+  return card;
 }
 
 // 게임 오버 후 이름 입력칸 (마지막 이름 미리 채움)

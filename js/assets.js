@@ -1,8 +1,11 @@
 // 이미지 불러오기
 // 불러온 이미지는 IMG[이름]으로 꺼내 사용
 import { W, H, PANELS, CHAR_SCALE, MEMBERS, RUN_FRAMES, HEART_IMG, OBSTACLES, BULLET_WARNING } from './config.js';
+import { fetchAssetOverrides } from './content.js';
 
 export const IMG = {};
+
+const OVERRIDE_TIMEOUT_MS = 8000;   // 교체 이미지가 이보다 늦으면 기본 이미지
 
 // [이름, 폴더, 키]: assets/폴더/이름.png를 IMG[키 또는 이름]으로
 const assetList = [
@@ -33,12 +36,21 @@ function shrink(img, w, h) {
   return c;
 }
 
-export function loadAssets() {
-  return Promise.all(assetList.map(([n, dir, key = n, ext = 'png']) => new Promise((ok, fail) => {
-    const src = `assets/${dir}/${n}.${ext}`;
+// DB 교체 이미지(run_assets.name = IMG 키)가 있으면 그것부터, 실패하면 저장소 기본 이미지
+export async function loadAssets() {
+  const overrides = await fetchAssetOverrides();
+  await Promise.all(assetList.map(([n, dir, key = n, ext = 'png']) => new Promise((ok, fail) => {
+    const fallback = `assets/${dir}/${n}.${ext}`;
+    let src = overrides[key] || fallback;
     const img = new Image();
-    let tries = 0;
+    let tries = 0, timer = 0;
+    const useFallback = () => {
+      clearTimeout(timer);
+      console.warn(`교체 이미지를 불러오지 못해 기본 이미지를 씁니다: ${key}`);
+      img.src = src = fallback;
+    };
     img.onload = () => {
+      clearTimeout(timer);
       if (ext === 'svg') {
         IMG[key] = img;
       } else if (dir.startsWith('characters/')) {
@@ -55,9 +67,14 @@ export function loadAssets() {
       ok();
     };
     img.onerror = () => {
+      if (src !== fallback) return useFallback();
       if (++tries > 2) return fail(new Error('에셋을 불러오지 못했어요: ' + src));
       setTimeout(() => { img.src = src + '?retry=' + tries; }, 300 * tries);
     };
+    if (src !== fallback) {
+      img.crossOrigin = 'anonymous';   // 합류 카드가 픽셀을 읽음 (joincard.js)
+      timer = setTimeout(useFallback, OVERRIDE_TIMEOUT_MS);
+    }
     img.src = src;
   })));
 }
