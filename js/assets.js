@@ -2,7 +2,7 @@
 // 불러온 이미지는 IMG[이름]으로 꺼내 사용
 import { W, H, PANELS, CHAR_SCALE, MEMBERS, RUN_FRAMES, HEART_IMG, OBSTACLES, BULLET_WARNING, GAP, MAX_CREW_LENGTH } from './config.js';
 import { fetchAssetOverrides } from './content.js';
-import { loadGameBgm } from './sfx.js';
+import { loadGameBgm, loadTitleBgm } from './sfx.js';
 
 export const IMG = {};
 export let crewOffsets = MEMBERS.map((_, i) => i * GAP);   // 선두에서 i번째 멤버까지 거리 (불러온 의상 폭에 맞춤)
@@ -59,13 +59,29 @@ function fitCrewOffsets() {
 }
 
 // DB 교체 이미지(run_assets.name = IMG 키)가 있으면 그것부터, 실패하면 저장소 기본 이미지
-export async function loadAssets() {
-  const { urls: overrides, weights } = await fetchAssetOverrides();
+export async function loadAssets(onBgmTitles = () => {}) {
+  const { urls: overrides, weights, labels, credits } = await fetchAssetOverrides();
   snow = 'fx_snow' in overrides;
-  // 이벤트 브금: 이름이 bgm_으로 시작하는 등록 (모바일 게임 중 새 게임마다 weight 비율로 랜덤, 없으면 기본 곡)
-  // bgm_default는 파일 없이 기본 브금(game_bgm)을 후보에 넣는 표시, weight는 곡을 고르는 비율
-  loadGameBgm(Object.keys(overrides).filter(name => name.startsWith('bgm_'))
-    .map(name => ({ src: name === 'bgm_default' ? null : overrides[name], weight: weights[name] })));
+  // 이벤트 브금: 이름이 bgm_(플레이, 모바일), lobby_(대기실)로 시작하는 등록. 새로 시작할 때마다 weight 비율로 랜덤, 없으면 기본 곡
+  // bgm_default, lobby_default는 파일 없이 기본 브금(game_bgm, title_bgm)을 후보에 넣는 표시, weight는 곡을 고르는 비율, label은 안내 문구에 쓰는 곡 제목
+  const tracksOf = prefix => Object.keys(overrides).filter(name => name.startsWith(prefix))
+    .map(name => ({ name, src: name === prefix + 'default' ? null : overrides[name], weight: weights[name] }));
+  const titlesOf = tracks => tracks.filter(t => labels[t.name]).sort((a, b) => b.weight - a.weight).map(t => labels[t.name]);   // 확률이 높은 곡부터
+  const play = tracksOf('bgm_'), lobby = tracksOf('lobby_');
+  loadGameBgm(play);
+  loadTitleBgm(lobby);
+  // 크레딧: 곡 제목과 만든 사람이 둘 다 있는 곡만, 만든 사람(이름, 링크)이 같은 곡끼리 한 줄 (대기실 곡이 먼저)
+  const groups = new Map();
+  for (const [role, tracks] of [['lobby', lobby], ['play', play]]) {
+    for (const t of [...tracks].sort((a, b) => b.weight - a.weight)) {
+      const c = credits[t.name];
+      if (!c || !labels[t.name]) continue;
+      const key = `${c.name}|${c.link ?? ''}`;
+      if (!groups.has(key)) groups.set(key, { ...c, lobby: [], play: [] });
+      groups.get(key)[role].push(labels[t.name]);
+    }
+  }
+  onBgmTitles({ play: titlesOf(play), lobby: titlesOf(lobby), credits: [...groups.values()] });
   await Promise.all(assetList.map(([n, dir, key = n, ext = 'png']) => new Promise((ok, fail) => {
     const fallback = `assets/${dir}/${n}.${ext}`;
     let src = overrides[key] || fallback;
