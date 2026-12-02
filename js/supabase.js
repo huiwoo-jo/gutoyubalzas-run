@@ -9,7 +9,7 @@ export const sbReady = import('./env.js')
     return !!(base && key);
   });
 
-export const storageUrl = path => `${base}/storage/v1/object/public/images/${path.split('/').map(encodeURIComponent).join('/')}`;
+export const storageUrl = (path, bucket = 'images') => `${base}/storage/v1/object/public/${bucket}/${path.split('/').map(encodeURIComponent).join('/')}`;
 
 // path: 'table?query', init: fetch 옵션 (headers 합침)
 export async function sb(path, init = {}) {

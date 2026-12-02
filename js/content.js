@@ -19,5 +19,6 @@ export const fetchNotices = () => rows('run_notices?select=title,lead,items,due&
 // { 이미지 이름: 주소 }, 같은 이름은 뒤(starts_at이 늦은 것)가 덮어씀
 export async function fetchAssetOverrides() {
   const list = await rows('run_assets?select=name,path&order=starts_at.asc.nullsfirst,id');
-  return Object.fromEntries(list.map(a => [a.name, storageUrl(a.path)]));
+  // 브금(bgm_)은 오디오 전용 버킷 run-audio, 나머지 이미지는 images (images는 이미지 형식만 허용)
+  return Object.fromEntries(list.map(a => [a.name, a.name.startsWith('bgm_') ? storageUrl(a.path, 'run-audio') : storageUrl(a.path)]));
 }
