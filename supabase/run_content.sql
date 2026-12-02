@@ -44,3 +44,11 @@ grant select on public.run_notices, public.run_assets to anon, authenticated;
 -- 브금 확률: 같은 때 공개된 bgm_ 후보끼리 weight 비율대로 고름 (20, 75, 5면 20%, 75%, 5%)
 -- 이미 만든 테이블에도 적용됨 (여러 번 실행해도 같음), 이 칸이 없어도 게임은 같은 확률로 동작
 alter table public.run_assets add column if not exists weight integer not null default 1 check (weight > 0);
+
+-- 브금 제목: 모바일 가로 안내, 만든 사람들 창의 음악 안내에 확률이 높은 곡부터 '제목'으로 들어감 (비우면 안내는 그대로)
+alter table public.run_assets add column if not exists label text;
+
+-- 브금 만든 사람: 만든 사람들 창의 제작진 줄에 곡을 만든 사람별로 묶여 나옴 (credit_name이 비면 그 곡은 크레딧 줄에 안 나옴)
+-- credit_link는 https://로 시작하는 주소만 링크가 됨 (인스타그램 주소면 @아이디로 표시)
+alter table public.run_assets add column if not exists credit_name text;
+alter table public.run_assets add column if not exists credit_link text;

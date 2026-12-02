@@ -61,16 +61,26 @@ from unnest(array['jinwoo', 'gito', 'beobyoung', 'donghun', 'jangdan']) as m;
 insert into public.run_assets (name, path, ends_at, is_published)
 values ('fx_snow', 'run/christmas/fx_snow', '2026-12-25 23:59:59+09', true);
 
--- 이벤트 브금: 모바일 게임 중 새 게임마다 아래 곡 중 weight 비율로 랜덤 (이름이 bgm_으로 시작하면 후보)
---   구석지기 산타 20%, 12월 31일 75%, 공부좀해라(기존 브금) 5%  (weight 20, 75, 5)
+-- 이벤트 브금: 이 이벤트에서 쓰는 곡을 기본 곡까지 모두 등록 (크레딧, 제목 안내가 여기 등록된 곡 기준)
+--   플레이(모바일): 이름이 bgm_으로 시작, 새 게임마다 weight 비율로 랜덤. 구석지기 산타 20%, 12월 31일 75%, 공부좀해라(기존 브금) 5%
+--   대기실(PC, 모바일): 이름이 lobby_로 시작, 대기실로 돌아올 때마다 weight 비율로 랜덤. 이번에는 기본 곡('아이스크림')만
 -- 파일은 오디오 전용 버킷 run-audio의 christmas/ 폴더 (supabase/run_audio_bucket.sql로 먼저 버킷 만들기)
--- bgm_default는 파일 없이 기본 브금을 후보에 넣는 표시 (path는 아무 글자)
--- weight 칸이 없으면 먼저 supabase/run_content.sql의 맨 아래 alter를 실행
-delete from public.run_assets where name like 'bgm\_christmas\_%' or name = 'bgm_default';
-insert into public.run_assets (name, path, weight, ends_at, is_published)
+-- bgm_default, lobby_default는 파일 없이 기본 브금을 후보에 넣는 표시 (path는 아무 글자)
+-- label: 안내 문구의 곡 제목, credit_name, credit_link: 만든 사람 (제작진 줄에 만든 사람별로 묶여 나옴, 비우면 그 곡은 크레딧에 안 나옴)
+-- weight, label, credit_ 칸이 없으면 먼저 supabase/run_content.sql의 맨 아래 alter들을 실행
+delete from public.run_assets where name like 'bgm\_christmas\_%' or name in ('bgm_default', 'lobby_default');
+insert into public.run_assets (name, path, weight, label, credit_name, credit_link, ends_at, is_published)
 values
-  ('bgm_christmas_nerdsanta', 'christmas/bgm_christmas_nerdsanta.m4a', 20, '2026-12-25 23:59:59+09', true),
-  ('bgm_christmas_dec31', 'christmas/bgm_christmas_dec31.m4a', 75, '2026-12-25 23:59:59+09', true),
-  ('bgm_default', 'default', 5, '2026-12-25 23:59:59+09', true);
+  ('bgm_christmas_nerdsanta', 'christmas/bgm_christmas_nerdsanta.m4a', 20, '구석지기 산타', '권주부', 'https://www.instagram.com/hj.gwon.kr/', '2026-12-25 23:59:59+09', true),
+  ('bgm_christmas_dec31', 'christmas/bgm_christmas_dec31.m4a', 75, '12월 31일', '권주부', 'https://www.instagram.com/hj.gwon.kr/', '2026-12-25 23:59:59+09', true),
+  ('bgm_default', 'default', 5, '이번 방학엔 공부 좀 해라 (8bit 편곡)', '권주부', 'https://www.instagram.com/hj.gwon.kr/', '2026-12-25 23:59:59+09', true),
+  ('lobby_default', 'default', 1, '아이스크림 (8bit 편곡)', '권주부', 'https://www.instagram.com/hj.gwon.kr/', '2026-12-25 23:59:59+09', true);
+
+-- 대기실(첫 화면) 브금을 바꿀 때 (이름이 lobby_로 시작하면 후보, 파일은 run-audio 버킷의 .m4a, 위 bgm_과 같은 방식)
+-- lobby_default는 파일 없이 기본 대기실 브금('아이스크림')을 후보에 넣는 표시, 없으면 새 곡만 나옴
+-- 위 lobby_default 줄을 지우고 새 곡과 같이 등록하면 됨 (weight는 곡을 고르는 비율, delete 문에 name like 'lobby\_%'도 더하기)
+-- insert into public.run_assets (name, path, weight, label, credit_name, credit_link, ends_at, is_published) values
+--   ('lobby_christmas_a', 'christmas/lobby_christmas_a.m4a', 70, '곡 제목', '만든 사람', 'https://www.instagram.com/아이디/', '2026-12-25 23:59:59+09', true),
+--   ('lobby_default', 'default', 30, '아이스크림 (8bit 편곡)', '권주부', 'https://www.instagram.com/hj.gwon.kr/', '2026-12-25 23:59:59+09', true);
 
 commit;

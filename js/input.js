@@ -26,6 +26,36 @@ export function showTitle() {
   if (!document.body.hasAttribute('data-guide')) showEvents();   // 터치 기기는 회전 안내를 닫은 뒤 (안내 누름 쪽에서)
 }
 
+// 이벤트 브금 제목, 만든 사람을 안내 문구에 (모바일 가로 안내, 만든 사람들), 없으면 기본 문구 그대로. 글자는 textContent라 글자로만 들어감
+// { play: 모바일 플레이 브금 제목들, lobby: 대기실 브금 제목들 (확률이 높은 곡부터), credits: [{ name, link, lobby, play }] 만든 사람별 }
+export function showBgmTitles({ play, lobby, credits }) {
+  const quote = titles => titles.map(t => `'${t}'`).join(', ');
+  const say = titles => titles.length > 1 ? `${quote(titles)} 중 하나가 랜덤으로 나와요` : `'${titles[0]}' 음악이 나와요`;
+  if (play.length) {
+    document.getElementById('guideBgm').textContent = `휴대폰, 태블릿에서는 게임 중에 ${say(play)}`;
+    document.getElementById('creditBgm').textContent = `모바일, 태블릿에서는 ${say(play)}`;
+  }
+  if (lobby.length) document.getElementById('creditLobby').textContent = say(lobby);
+  if (!credits.length) return;
+
+  // 제작진 줄: 이벤트 곡을 만든 사람별로 줄을 다시 만들고, 효과음 줄을 따로 보임
+  const handle = link => { try { const u = new URL(link); return u.hostname.includes('instagram.com') ? '@' + u.pathname.split('/').filter(Boolean)[0] : u.hostname; } catch { return link; } };
+  const rows = credits.map(c => {
+    const dt = document.createElement('dt');
+    dt.textContent = [c.lobby.length && `대기실 - 브금 ${quote(c.lobby)}`, c.play.length && `게임 중 브금 - ${quote(c.play)}`].filter(Boolean).join(', ');
+    const dd = document.createElement('dd');
+    dd.append(c.name);
+    if (/^https:\/\/\S+$/.test(c.link ?? '')) {   // https 주소만 링크로 (javascript: 같은 주소는 막음)
+      dd.append(' ', Object.assign(document.createElement('a'), { href: c.link, target: '_blank', rel: 'noopener', textContent: handle(c.link) }));
+    }
+    const row = document.createElement('div');
+    row.append(dt, dd);
+    return row;
+  });
+  document.getElementById('creditBgmRow').replaceWith(...rows);
+  document.getElementById('creditSfxRow').hidden = false;
+}
+
 // 첫 화면 공지 알림: 접속할 때 한 번 (보일 공지가 없으면 안 띄움)
 const notices = fetchNotices();
 let eventsShown = false;

@@ -212,7 +212,7 @@ body[data-touch][data-scene="play"]:not([data-paused]) .touchBtn { display: bloc
 body[data-guide] #rotateGuide, body[data-portrait] #rotateGuide { display: flex; }   /* 처음 한 번, 세로일 때는 항상 */
 body[data-portrait] #rotateGuide .tap { display: none; }   /* 세로면 눌러도 진행 안 됨 */
 body[data-portrait] #rotateGuide { cursor: default; }
-#rotateGuide p { margin: 0; }
+#rotateGuide p { margin: 0; word-break: keep-all; }   /* 한국어는 단어 단위로 줄바꿈 */
 #rotateGuide .small { font-size: 14px; font-weight: normal; color: #ccc; }
 #rotateGuide .tap { margin-top: 14px; padding: 6px 16px; border: 3px solid #ffd34d; color: #ffd34d; animation: blink 1.2s steps(2) infinite; }
 #rotateGuide .phone { width: 72px; height: 72px; margin-bottom: 8px; animation: turn 2s ease-in-out infinite; }
@@ -293,3 +293,4 @@ dialog form button.back { margin-right: auto; border-color: #555; background: #1
 
 /* 랭킹: 캐릭터 달리기 멤버 우웩이 */
 dialog .rank .runner { flex: none; width: 22px; height: 22px; }
+dialog .creditCols .staff > div[hidden] { display: none; }   /* 가로 화면의 display: flex보다 우선 */
