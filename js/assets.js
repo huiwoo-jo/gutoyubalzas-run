@@ -2,6 +2,7 @@
 // 불러온 이미지는 IMG[이름]으로 꺼내 사용
 import { W, H, PANELS, CHAR_SCALE, MEMBERS, RUN_FRAMES, HEART_IMG, OBSTACLES, BULLET_WARNING, GAP, MAX_CREW_LENGTH } from './config.js';
 import { fetchAssetOverrides } from './content.js';
+import { loadGameBgm } from './sfx.js';
 
 export const IMG = {};
 export let crewOffsets = MEMBERS.map((_, i) => i * GAP);   // 선두에서 i번째 멤버까지 거리 (불러온 의상 폭에 맞춤)
@@ -61,6 +62,8 @@ function fitCrewOffsets() {
 export async function loadAssets() {
   const overrides = await fetchAssetOverrides();
   snow = 'fx_snow' in overrides;
+  // 이벤트 브금: 이름이 bgm_으로 시작하는 등록 (모바일 게임 중 새 게임마다 랜덤, 없으면 기본 곡)
+  loadGameBgm(Object.entries(overrides).filter(([name]) => name.startsWith('bgm_')).map(([, src]) => src));
   await Promise.all(assetList.map(([n, dir, key = n, ext = 'png']) => new Promise((ok, fail) => {
     const fallback = `assets/${dir}/${n}.${ext}`;
     let src = overrides[key] || fallback;
