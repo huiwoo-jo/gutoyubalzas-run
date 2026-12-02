@@ -1,5 +1,5 @@
--- 크리스마스 이벤트: 공지 1개, 캐릭터 이미지 30개 + 임시 악기 그림 5개 (Supabase SQL Editor에서 실행, 여러 번 실행해도 같음)
--- 먼저: supabase/run_content.sql 실행, Storage images 버킷의 run/christmas/ 폴더에 이미지 30개 업로드
+-- 크리스마스 이벤트: 공지 1개, 캐릭터 이미지 30개 + 임시 악기 그림 5개, 눈, 브금 2곡 (Supabase SQL Editor에서 실행, 여러 번 실행해도 같음)
+-- 먼저: supabase/run_content.sql 실행, Storage images 버킷의 run/christmas/ 폴더에 이미지 30개와 브금 2개(.m4a) 업로드
 -- 끝나는 시각이 지나면 공지는 사라지고 기본 이미지로 돌아감 (바꾸려면 ends_at 두 곳)
 
 begin;
@@ -60,5 +60,12 @@ from unnest(array['jinwoo', 'gito', 'beobyoung', 'donghun', 'jangdan']) as m;
 -- 눈 효과: 이미지가 아니라 켜기 표시 (path는 파일 없음, 아래 delete에 같이 걸리게 같은 폴더 이름)
 insert into public.run_assets (name, path, ends_at, is_published)
 values ('fx_snow', 'run/christmas/fx_snow', '2026-12-25 23:59:59+09', true);
+
+-- 이벤트 브금: 모바일 게임 중 새 게임마다 아래 두 곡 중 랜덤 (이름이 bgm_으로 시작하면 후보, 파일은 .m4a)
+--   구석지기 산타 = bgm_christmas_nerdsanta, 12월 31일 = bgm_christmas_dec31
+insert into public.run_assets (name, path, ends_at, is_published)
+values
+  ('bgm_christmas_nerdsanta', 'run/christmas/bgm_christmas_nerdsanta.m4a', '2026-12-25 23:59:59+09', true),
+  ('bgm_christmas_dec31', 'run/christmas/bgm_christmas_dec31.m4a', '2026-12-25 23:59:59+09', true);
 
 commit;
