@@ -80,11 +80,31 @@ const gameBgmOut = ctx.createGain();
 gameBgmOut.gain.value = TITLE_BGM_VOLUME * boost;
 gameBgmOut.connect(master);
 let gameBgmBuf = null, gameBgmSrc = null, gameBgmAt = 0, gameBgmOffset = 0, gameBgmWanted = false;
-if (IS_TOUCH) fetch(url('game_bgm'))   // PC는 유튜브 브금이라 받지 않음 (2MB)
+let gameBgmNew = true;    // 새 게임이면 곡을 새로 고름 (stopGameBgm 때 true, 이어하기는 같은 곡)
+const gameBgmBufs = [];   // 고를 수 있는 곡 { buf, weight } (새 게임마다 weight 비율로 랜덤, 이벤트 곡이 없으면 game_bgm 하나)
+
+// src가 null이면 기본 곡(game_bgm)
+const loadBgm = ({ src, weight }) => fetch(src ?? url('game_bgm'))
   .then(r => r.arrayBuffer())
   .then(b => ctx.decodeAudioData(b))
-  .then(buf => { gameBgmBuf = buf; if (gameBgmWanted) playGameBgm(); })
-  .catch(err => console.warn('게임 브금을 불러오지 못했어요', err));
+  .then(buf => { gameBgmBufs.push({ buf, weight: weight > 0 ? weight : 1 }); if (gameBgmWanted) playGameBgm(); });
+
+// weight 비율로 곡 고르기 (불러온 곡끼리 계산, 못 불러온 곡은 빠짐)
+function pickBgm() {
+  let r = Math.random() * gameBgmBufs.reduce((sum, t) => sum + t.weight, 0);
+  for (const t of gameBgmBufs) { r -= t.weight; if (r < 0) return t.buf; }
+  return gameBgmBufs.at(-1).buf;
+}
+
+// 터치 기기만 받음 (PC는 유튜브 브금). tracks: DB 이벤트 곡 [{ src, weight }] (assets.js), 모두 실패하면 기본 곡
+export function loadGameBgm(tracks) {
+  if (!IS_TOUCH) return;
+  Promise.allSettled(tracks.map(loadBgm)).then(results => {
+    results.forEach((r, i) => { if (r.status === 'rejected') console.warn('이벤트 브금을 불러오지 못했어요: ' + tracks[i].src, r.reason); });
+    if (gameBgmBufs.length) return;
+    return loadBgm({ src: null }).catch(err => console.warn('게임 브금을 불러오지 못했어요', err));
+  });
+}
 
 let gameFade = 0;   // 진행 중인 페이드 아웃 (새로 재생하면 취소)
 let gameRate = 1;   // 게임 브금 빠르기
@@ -93,7 +113,9 @@ export function playGameBgm() {
   clearTimeout(gameFade);
   gameBgmOut.gain.cancelScheduledValues(ctx.currentTime);
   gameBgmOut.gain.setValueAtTime(TITLE_BGM_VOLUME * boost, ctx.currentTime);   // 페이드 아웃 뒤 음량 되돌리기
-  if (gameBgmSrc || !gameBgmBuf) return;   // 재생 중, 아직 불러오는 중이면 끝나고 재생
+  if (gameBgmSrc || !gameBgmBufs.length) return;   // 재생 중, 아직 불러오는 중이면 끝나고 재생
+  if (gameBgmNew || !gameBgmBuf) gameBgmBuf = pickBgm();   // 새 게임은 weight 비율로 랜덤, 이어하기는 같은 곡
+  gameBgmNew = false;
   unlock();
   gameBgmSrc = ctx.createBufferSource();
   gameBgmSrc.buffer = gameBgmBuf;
@@ -131,6 +153,7 @@ export function pauseGameBgm() {
 export function stopGameBgm() {
   pauseGameBgm();
   gameBgmOffset = 0;
+  gameBgmNew = true;
 }
 
 // 게임 오버 직전: ms 동안 줄인 뒤 멈춤

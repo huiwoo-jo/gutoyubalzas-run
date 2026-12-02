@@ -1,5 +1,5 @@
--- 크리스마스 이벤트: 공지 1개, 캐릭터 이미지 30개 + 임시 악기 그림 5개 (Supabase SQL Editor에서 실행, 여러 번 실행해도 같음)
--- 먼저: supabase/run_content.sql 실행, Storage images 버킷의 run/christmas/ 폴더에 이미지 30개 업로드
+-- 크리스마스 이벤트: 공지 1개, 캐릭터 이미지 30개 + 임시 악기 그림 5개, 눈, 브금 2곡 (Supabase SQL Editor에서 실행, 여러 번 실행해도 같음)
+-- 먼저: supabase/run_content.sql 실행, Storage images 버킷의 run/christmas/ 폴더에 이미지 30개, run-audio 버킷의 christmas/ 폴더에 브금 2개(.m4a) 업로드
 -- 끝나는 시각이 지나면 공지는 사라지고 기본 이미지로 돌아감 (바꾸려면 ends_at 두 곳)
 
 begin;
@@ -60,5 +60,17 @@ from unnest(array['jinwoo', 'gito', 'beobyoung', 'donghun', 'jangdan']) as m;
 -- 눈 효과: 이미지가 아니라 켜기 표시 (path는 파일 없음, 아래 delete에 같이 걸리게 같은 폴더 이름)
 insert into public.run_assets (name, path, ends_at, is_published)
 values ('fx_snow', 'run/christmas/fx_snow', '2026-12-25 23:59:59+09', true);
+
+-- 이벤트 브금: 모바일 게임 중 새 게임마다 아래 곡 중 weight 비율로 랜덤 (이름이 bgm_으로 시작하면 후보)
+--   구석지기 산타 20%, 12월 31일 75%, 공부좀해라(기존 브금) 5%  (weight 20, 75, 5)
+-- 파일은 오디오 전용 버킷 run-audio의 christmas/ 폴더 (supabase/run_audio_bucket.sql로 먼저 버킷 만들기)
+-- bgm_default는 파일 없이 기본 브금을 후보에 넣는 표시 (path는 아무 글자)
+-- weight 칸이 없으면 먼저 supabase/run_content.sql의 맨 아래 alter를 실행
+delete from public.run_assets where name like 'bgm\_christmas\_%' or name = 'bgm_default';
+insert into public.run_assets (name, path, weight, ends_at, is_published)
+values
+  ('bgm_christmas_nerdsanta', 'christmas/bgm_christmas_nerdsanta.m4a', 20, '2026-12-25 23:59:59+09', true),
+  ('bgm_christmas_dec31', 'christmas/bgm_christmas_dec31.m4a', 75, '2026-12-25 23:59:59+09', true),
+  ('bgm_default', 'default', 5, '2026-12-25 23:59:59+09', true);
 
 commit;
