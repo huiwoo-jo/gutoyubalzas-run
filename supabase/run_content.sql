@@ -40,3 +40,7 @@ create policy "run_assets read" on public.run_assets for select to anon, authent
   using (is_published and (starts_at is null or starts_at <= now()) and (ends_at is null or ends_at > now()));
 
 grant select on public.run_notices, public.run_assets to anon, authenticated;
+
+-- 브금 확률: 같은 때 공개된 bgm_ 후보끼리 weight 비율대로 고름 (20, 75, 5면 20%, 75%, 5%)
+-- 이미 만든 테이블에도 적용됨 (여러 번 실행해도 같음), 이 칸이 없어도 게임은 같은 확률로 동작
+alter table public.run_assets add column if not exists weight integer not null default 1 check (weight > 0);
