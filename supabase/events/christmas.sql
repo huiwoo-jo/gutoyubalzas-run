@@ -10,14 +10,14 @@ values (
   '🎄 크리스마스 이벤트',
   '멤버들이 크리스마스 옷으로 갈아입었어요!',
   array['크리스마스 의상을 입은 멤버들과 달려 보세요', '의상은 이벤트 기간에만 볼 수 있어요'],
-  '기간: ~2026년 12월 25일 23시 59분',
-  '2026-12-25 23:59:59+09',
+  '기간: ~2026년 12월 31일 23시 59분',
+  '2026-12-31 23:59:59+09',
   true
 );
 
 delete from public.run_assets where path like 'run/christmas/%';
 insert into public.run_assets (name, path, ends_at, is_published)
-select name, 'run/christmas/' || name || '.png', '2026-12-25 23:59:59+09', true
+select name, 'run/christmas/' || name || '.png', '2026-12-31 23:59:59+09', true
 from (values
   ('jinwoo_run1'),
   ('jinwoo_run2'),
@@ -54,12 +54,12 @@ from (values
 -- 임시: 악기 든 모습(합류 카드, 피버 타임 안내, 모드 선택)은 크리스마스 run1을 같이 씀 (추가 업로드 없음)
 -- 디자이너 그림을 받으면 run/christmas/멤버_play.png로 올리고 아래 path의 '_run1.png'를 '_play.png'로 바꿔 다시 실행
 insert into public.run_assets (name, path, ends_at, is_published)
-select 'play_' || m, 'run/christmas/' || m || '_run1.png', '2026-12-25 23:59:59+09', true
+select 'play_' || m, 'run/christmas/' || m || '_run1.png', '2026-12-31 23:59:59+09', true
 from unnest(array['jinwoo', 'gito', 'beobyoung', 'donghun', 'jangdan']) as m;
 
 -- 눈 효과: 이미지가 아니라 켜기 표시 (path는 파일 없음, 아래 delete에 같이 걸리게 같은 폴더 이름)
 insert into public.run_assets (name, path, ends_at, is_published)
-values ('fx_snow', 'run/christmas/fx_snow', '2026-12-25 23:59:59+09', true);
+values ('fx_snow', 'run/christmas/fx_snow', '2026-12-31 23:59:59+09', true);
 
 -- 이벤트 브금: 이 이벤트에서 쓰는 곡을 기본 곡까지 모두 등록 (크레딧, 제목 안내가 여기 등록된 곡 기준)
 --   플레이(모바일): 이름이 bgm_으로 시작, 새 게임마다 weight 비율로 랜덤. 구석지기 산타 20%, 12월 31일 75%, 공부좀해라(기존 브금) 5%
@@ -71,16 +71,16 @@ values ('fx_snow', 'run/christmas/fx_snow', '2026-12-25 23:59:59+09', true);
 delete from public.run_assets where name like 'bgm\_christmas\_%' or name in ('bgm_default', 'lobby_default');
 insert into public.run_assets (name, path, weight, label, credit_name, credit_link, ends_at, is_published)
 values
-  ('bgm_christmas_nerdsanta', 'christmas/bgm_christmas_nerdsanta.m4a', 20, '구석지기 산타', '권주부', 'https://www.instagram.com/hj.gwon.kr/', '2026-12-25 23:59:59+09', true),
-  ('bgm_christmas_dec31', 'christmas/bgm_christmas_dec31.m4a', 75, '12월 31일', '권주부', 'https://www.instagram.com/hj.gwon.kr/', '2026-12-25 23:59:59+09', true),
-  ('bgm_default', 'default', 5, '이번 방학엔 공부 좀 해라 (8bit 편곡)', '권주부', 'https://www.instagram.com/hj.gwon.kr/', '2026-12-25 23:59:59+09', true),
-  ('lobby_default', 'default', 1, '아이스크림 (8bit 편곡)', '권주부', 'https://www.instagram.com/hj.gwon.kr/', '2026-12-25 23:59:59+09', true);
+  ('bgm_christmas_nerdsanta', 'christmas/bgm_christmas_nerdsanta.m4a', 20, '구석지기 산타', '권주부', 'https://www.instagram.com/hj.gwon.kr/', '2026-12-31 23:59:59+09', true),
+  ('bgm_christmas_dec31', 'christmas/bgm_christmas_dec31.m4a', 75, '12월 31일', '권주부', 'https://www.instagram.com/hj.gwon.kr/', '2026-12-31 23:59:59+09', true),
+  ('bgm_default', 'default', 5, '이번 방학엔 공부 좀 해라 (8bit 편곡)', '권주부', 'https://www.instagram.com/hj.gwon.kr/', '2026-12-31 23:59:59+09', true),
+  ('lobby_default', 'default', 1, '아이스크림 (8bit 편곡)', '권주부', 'https://www.instagram.com/hj.gwon.kr/', '2026-12-31 23:59:59+09', true);
 
 -- 대기실(첫 화면) 브금을 바꿀 때 (이름이 lobby_로 시작하면 후보, 파일은 run-audio 버킷의 .m4a, 위 bgm_과 같은 방식)
 -- lobby_default는 파일 없이 기본 대기실 브금('아이스크림')을 후보에 넣는 표시, 없으면 새 곡만 나옴
 -- 위 lobby_default 줄을 지우고 새 곡과 같이 등록하면 됨 (weight는 곡을 고르는 비율, delete 문에 name like 'lobby\_%'도 더하기)
 -- insert into public.run_assets (name, path, weight, label, credit_name, credit_link, ends_at, is_published) values
---   ('lobby_christmas_a', 'christmas/lobby_christmas_a.m4a', 70, '곡 제목', '만든 사람', 'https://www.instagram.com/아이디/', '2026-12-25 23:59:59+09', true),
---   ('lobby_default', 'default', 30, '아이스크림 (8bit 편곡)', '권주부', 'https://www.instagram.com/hj.gwon.kr/', '2026-12-25 23:59:59+09', true);
+--   ('lobby_christmas_a', 'christmas/lobby_christmas_a.m4a', 70, '곡 제목', '만든 사람', 'https://www.instagram.com/아이디/', '2026-12-31 23:59:59+09', true),
+--   ('lobby_default', 'default', 30, '아이스크림 (8bit 편곡)', '권주부', 'https://www.instagram.com/hj.gwon.kr/', '2026-12-31 23:59:59+09', true);
 
 commit;
